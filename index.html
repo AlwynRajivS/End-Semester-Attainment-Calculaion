@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA OBE CO-PO-PSO Attainment Calculator</title>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Bootstrap & Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+<!-- SheetJS -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<!-- jsPDF + AutoTable -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+<!-- Bootstrap JS Bundle (Modal, Toast, Popper) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+:root{
+  --bg-grad-1:#eef2ff; --bg-grad-2:#f5f3ff; --bg-grad-3:#eff6ff;
+  --glass-bg:rgba(255,255,255,0.65); --glass-border:rgba(255,255,255,0.35);
+  --text-main:#1e2233; --text-muted:#5b6178;
+  --card-shadow:0 8px 32px rgba(31,38,135,0.10);
+  --accent:#6366f1; --accent2:#8b5cf6; --accent3:#06b6d4;
+  --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6;
+  --navbar-bg:rgba(255,255,255,0.75);
+  --input-bg:rgba(255,255,255,0.8);
+  --table-head:#f1f2fb;
+  --border-soft:rgba(99,102,241,0.15);
+}
+body.dark{
+  --bg-grad-1:#0f1120; --bg-grad-2:#151a2e; --bg-grad-3:#111827;
+  --glass-bg:rgba(24,27,46,0.65); --glass-border:rgba(255,255,255,0.08);
+  --text-main:#e7e9f5; --text-muted:#9aa0bd;
+  --card-shadow:0 8px 32px rgba(0,0,0,0.45);
+  --navbar-bg:rgba(17,19,36,0.8);
+  --input-bg:rgba(30,33,55,0.85);
+  --table-head:#1b1e35;
+  --border-soft:rgba(139,92,246,0.25);
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:'Inter',sans-serif;
+  color:var(--text-main);
+  background:linear-gradient(135deg,var(--bg-grad-1),var(--bg-grad-2) 45%,var(--bg-grad-3));
+  background-attachment:fixed;
+  min-height:100vh;
+  transition:background .4s ease,color .3s ease;
+}
+h1,h2,h3,h4,h5,.brandfont{font-family:'Poppins',sans-serif;}
+.navbar-glass{
+  background:var(--navbar-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--glass-border); box-shadow:0 4px 20px rgba(0,0,0,.05);
+  position:sticky; top:0; z-index:1030;
+}
+.glass-card{
+  background:var(--glass-bg); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--glass-border); border-radius:18px; box-shadow:var(--card-shadow);
+  padding:1.5rem; margin-bottom:1.5rem; animation:fadeUp .5s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.nav-pills-obe .nav-link{
+  color:var(--text-muted); font-weight:600; border-radius:12px; margin-right:6px; margin-bottom:6px;
+  padding:.55rem 1.1rem; transition:.25s;
+}
+.nav-pills-obe .nav-link.active{
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 4px 14px rgba(99,102,241,.35);
+}
+.nav-pills-obe .nav-link:not(.active):hover{background:var(--border-soft);}
+.kpi-card{
+  border-radius:16px; padding:1.1rem 1.2rem; color:#fff; position:relative; overflow:hidden;
+  box-shadow:0 6px 18px rgba(0,0,0,.12); transition:.25s;
+}
+.kpi-card:hover{transform:translateY(-3px);}
+.kpi-card i{font-size:1.6rem; opacity:.85;}
+.kpi-val{font-size:1.6rem;font-weight:800;font-family:'Poppins',sans-serif;}
+.kpi-label{font-size:.78rem; opacity:.9; text-transform:uppercase; letter-spacing:.04em;}
+.bg-g1{background:linear-gradient(135deg,#6366f1,#8b5cf6);}
+.bg-g2{background:linear-gradient(135deg,#06b6d4,#3b82f6);}
+.bg-g3{background:linear-gradient(135deg,#10b981,#059669);}
+.bg-g4{background:linear-gradient(135deg,#f59e0b,#f97316);}
+.bg-g5{background:linear-gradient(135deg,#ef4444,#dc2626);}
+.bg-g6{background:linear-gradient(135deg,#ec4899,#db2777);}
+.form-control,.form-select{
+  background:var(--input-bg); color:var(--text-main); border:1px solid var(--border-soft); border-radius:10px;
+}
+.form-control:focus,.form-select:focus{border-color:var(--accent); box-shadow:0 0 0 .18rem rgba(99,102,241,.18); background:var(--input-bg); color:var(--text-main);}
+label.form-label{font-weight:600;font-size:.85rem;color:var(--text-muted);}
+.table{color:var(--text-main); vertical-align:middle;}
+.table thead th{background:var(--table-head); font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; color:var(--text-muted); border-bottom:2px solid var(--border-soft);}
+.table td, .table th{border-color:var(--border-soft);}
+.table-sm td, .table-sm th{padding:.45rem .6rem;}
+.badge-level0{background:#94a3b8;}
+.badge-level1{background:#f59e0b;}
+.badge-level2{background:#3b82f6;}
+.badge-level3{background:#10b981;}
+.btn-grad{background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:#fff; font-weight:600; border-radius:10px;}
+.btn-grad:hover{filter:brightness(1.08); color:#fff;}
+.btn-outline-soft{border:1px solid var(--border-soft); color:var(--text-main); border-radius:10px; background:transparent;}
+.btn-outline-soft:hover{background:var(--border-soft);}
+.section-title{font-weight:700; display:flex; align-items:center; gap:.5rem; margin-bottom:1rem;}
+.section-title i{color:var(--accent);}
+.chart-box{background:var(--input-bg); border-radius:14px; padding:1rem; height:340px; border:1px solid var(--border-soft);}
+.small-muted{color:var(--text-muted); font-size:.82rem;}
+.theme-toggle-btn{border-radius:50px; width:42px;height:42px; display:flex;align-items:center;justify-content:center;}
+.spinner-overlay{
+  position:fixed; inset:0; background:rgba(15,17,32,.55); z-index:2000; display:none;
+  align-items:center; justify-content:center; flex-direction:column; color:#fff; backdrop-filter:blur(4px);
+}
+.spinner-overlay.show{display:flex;}
+.drop-zone{
+  border:2px dashed var(--border-soft); border-radius:14px; padding:2rem; text-align:center; cursor:pointer;
+  transition:.2s; background:var(--input-bg);
+}
+.drop-zone:hover{border-color:var(--accent); background:rgba(99,102,241,.06);}
+.co-chip{display:inline-flex;align-items:center;gap:.35rem;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:50px;padding:.3rem .7rem;font-size:.8rem;font-weight:600;margin:.15rem;}
+.toast-container{z-index:3000;}
+footer.app-footer{text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.82rem;}
+@media print{
+  .no-print{display:none !important;}
+  body{background:#fff !important;}
+  .glass-card{box-shadow:none;border:1px solid #ddd;background:#fff;}
+}
+.matrix-select{min-width:62px;padding:.2rem;font-size:.8rem;text-align:center;}
+.tab-pane-scroll{max-height:none;}
+.logo-preview{
+
+width:1200px;
+height:65px;
+
+object-fit:contain;
+
+border-radius:4px;
+
+padding:4px;
+
+background:#ffffff;
+
+border:1px solid #d8d8d8;
+
+}
+.step-num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;margin-right:.5rem;}
+</style>
+</head>
+<body>
+
+<!-- ============ LOADING OVERLAY ============ -->
+<div class="spinner-overlay" id="loadingOverlay">
+  <div class="spinner-border text-light mb-3" role="status" style="width:3rem;height:3rem;"></div>
+  <div id="loadingMsg" class="fw-semibold">Processing...</div>
+</div>
+
+<!-- ============ TOASTS ============ -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- ============ NAVBAR ============ -->
+<nav class="navbar navbar-glass no-print">
+  <div class="container-fluid px-3 px-md-4">
+    <span class="navbar-brand brandfont fw-800 d-flex align-items-center gap-2" style="font-weight:800;">
+      <i class="bi bi-mortarboard-fill" style="color:var(--accent);font-size:1.5rem;"></i>
+      NBA OBE Attainment Calculator
+    </span>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-outline-soft btn-sm d-none d-md-inline-flex align-items-center gap-1" onclick="exportStateJSON()"><i class="bi bi-download"></i> Backup</button>
+      <button class="btn btn-outline-soft btn-sm d-none d-md-inline-flex align-items-center gap-1" onclick="document.getElementById('importJsonInput').click()"><i class="bi bi-upload"></i> Restore</button>
+      <input type="file" id="importJsonInput" accept=".json" class="d-none" onchange="importStateJSON(event)">
+      <button class="btn btn-outline-soft btn-sm d-inline-flex align-items-center gap-1" onclick="window.print()"><i class="bi bi-printer"></i> <span class="d-none d-md-inline">Print</span></button>
+      <button class="btn btn-outline-soft btn-sm d-inline-flex align-items-center gap-1" onclick="confirmReset()"><i class="bi bi-arrow-counterclockwise"></i> <span class="d-none d-md-inline">Reset</span></button>
+      <button class="btn btn-grad theme-toggle-btn btn-sm" onclick="toggleTheme()" title="Toggle theme"><i class="bi bi-moon-stars-fill" id="themeIcon"></i></button>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid px-3 px-md-4 py-3">
+
+  <!-- ============ TAB NAV ============ -->
+  <ul class="nav nav-pills nav-pills-obe no-print mb-2 flex-wrap" id="mainTabs">
+    <li class="nav-item"><button class="nav-link active" data-tab="tab-course" onclick="switchTab('tab-course')"><i class="bi bi-journal-bookmark-fill me-1"></i>Course Setup</button></li>
+    <li class="nav-item"><button class="nav-link" data-tab="tab-cos" onclick="switchTab('tab-cos')"><i class="bi bi-list-ol me-1"></i>Course Outcomes</button></li>
+    <li class="nav-item"><button class="nav-link" data-tab="tab-data" onclick="switchTab('tab-data')"><i class="bi bi-table me-1"></i>Marks Data</button></li>
+    <li class="nav-item"><button class="nav-link" data-tab="tab-mapping" onclick="switchTab('tab-mapping')"><i class="bi bi-diagram-3-fill me-1"></i>CO-PO Mapping</button></li>
+    <li class="nav-item"><button class="nav-link" data-tab="tab-dashboard" onclick="switchTab('tab-dashboard')"><i class="bi bi-speedometer2 me-1"></i>Dashboard</button></li>
+    <li class="nav-item"><button class="nav-link" data-tab="tab-report" onclick="switchTab('tab-report')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Report</button></li>
+  </ul>
+
+  <div class="tab-content">
+
+  <!-- ============================================================ TAB: COURSE SETUP ============================================================ -->
+  <div class="tab-pane-obe" id="tab-course">
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-journal-bookmark-fill"></i><h5 class="mb-0">Course &amp; Faculty Details</h5></div>
+      <div class="row g-3">
+        <div class="col-md-3"><label class="form-label">Course Code</label><input class="form-control" id="c_code" placeholder="e.g. VEE311"></div>
+        <div class="col-md-5"><label class="form-label">Course Name</label><input class="form-control" id="c_name" placeholder="e.g. Renewable Energy Systems"></div>
+        <div class="col-md-2"><label class="form-label">Regulation</label><input class="form-control" id="c_reg" placeholder="e.g. R2021"></div>
+        <div class="col-md-2"><label class="form-label">Semester</label><input class="form-control" id="c_sem" placeholder="e.g. V"></div>
+
+        <div class="col-md-3"><label class="form-label">Academic Year</label><input class="form-control" id="c_year" placeholder="e.g. 2025-2026"></div>
+        <div class="col-md-4"><label class="form-label">Department</label><input class="form-control" id="c_dept" placeholder="e.g. EEE"></div>
+        <div class="col-md-5"><label class="form-label">Programme</label><input class="form-control" id="c_prog" placeholder="e.g. B.E. Electrical and Electronics Engineering"></div>
+
+        <div class="col-md-4"><label class="form-label">Faculty Name</label><input class="form-control" id="c_faculty" placeholder="e.g. Dr. A. Kumar"></div>
+        <div class="col-md-3"><label class="form-label">Total Students</label><input type="number" min="0" class="form-control" id="c_students" placeholder="auto from data"></div>
+        <div class="col-md-3"><label class="form-label">Default Target % (all COs)</label><input type="number" min="0" max="100" class="form-control" id="c_target" value="80"></div>
+        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-grad w-100" onclick="applyGlobalTarget()"><i class="bi bi-check2-circle"></i> Apply to COs</button></div>
+
+        <div class="col-md-4">
+          <label class="form-label">College Logo (shown at top of PDF report)</label>
+          <div class="d-flex align-items-center gap-2">
+            <img id="logoPreview" class="logo-preview" src="" style="display:none;">
+            <input type="file" accept="image/*" class="form-control" onchange="handleLogoUpload(event)">
+          </div>
+        </div>
+        <div class="col-md-4"><label class="form-label">College Name (optional, not printed on report)</label><input class="form-control" id="c_college" placeholder="e.g. XYZ Institute of Technology"></div>
+      </div>
+      <div class="text-end mt-3">
+        <button class="btn btn-grad" onclick="saveCourseDetails()"><i class="bi bi-save2"></i> Save Details</button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-sliders"></i><h5 class="mb-0">Attainment Level Thresholds</h5></div>
+      <p class="small-muted">Define the attainment percentage cut-offs used to determine CO Attainment Level (0–3). Fully editable — not hardcoded.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle" id="thresholdTable">
+          <thead><tr><th>Attainment Level</th><th>Minimum Attainment % (≥)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <button class="btn btn-outline-soft btn-sm" onclick="saveThresholds()"><i class="bi bi-check2"></i> Save Thresholds</button>
+    </div>
+  </div>
+
+  <!-- ============================================================ TAB: COURSE OUTCOMES ============================================================ -->
+  <div class="tab-pane-obe d-none" id="tab-cos">
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-list-ol"></i><h5 class="mb-0">Manage Course Outcomes (CO1–CO10)</h5></div>
+      <p class="small-muted">Course Outcomes are created automatically from imported data, or you can add them manually below (for manual entry mode).</p>
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-3"><label class="form-label">CO Description</label><input class="form-control" id="newCoDesc" placeholder="Description (optional)"></div>
+        <div class="col-md-2"><label class="form-label">Target %</label><input type="number" class="form-control" id="newCoTarget" value="80"></div>
+        <div class="col-md-2"><button class="btn btn-grad w-100" onclick="addCO()"><i class="bi bi-plus-lg"></i> Add CO</button></div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle" id="coTable">
+          <thead><tr><th>CO</th><th>Description</th><th>Target %</th><th>Max Marks</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ TAB: MARKS DATA ============================================================ -->
+  <div class="tab-pane-obe d-none" id="tab-data">
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-file-earmark-excel-fill"></i><h5 class="mb-0">Import Student Marks (Excel)</h5></div>
+      <p class="small-muted"><span class="step-num">1</span>Upload the question-paper mark sheet (.xlsx). Format: Header rows with <code>Q.No.</code> and <code>CLO</code> (CO mapping) rows, followed by student rows (S.No, Register No., marks per question). Internal-choice questions like <code>11A/11B</code> are auto-grouped.</p>
+      <div class="drop-zone" onclick="document.getElementById('marksFileInput').click()">
+        <i class="bi bi-cloud-arrow-up fs-1" style="color:var(--accent);"></i>
+        <div class="fw-semibold mt-2">Click to upload marks Excel file</div>
+        <div class="small-muted">.xlsx format, same template each time — data can vary</div>
+      </div>
+      <input type="file" id="marksFileInput" accept=".xlsx,.xls" class="d-none" onchange="handleMarksFile(event)">
+      <div id="marksImportStatus" class="mt-2"></div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-pencil-square"></i><h5 class="mb-0">Manual Question Setup</h5></div>
+      <p class="small-muted">Use this instead of / in addition to Excel import to define questions manually.</p>
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-2"><label class="form-label">Question Label</label><input class="form-control" id="m_qlabel" placeholder="e.g. Q1"></div>
+        <div class="col-md-2"><label class="form-label">CO</label><select class="form-select" id="m_qco"></select></div>
+        <div class="col-md-2"><label class="form-label">Max Marks</label><input type="number" class="form-control" id="m_qmax" value="2"></div>
+        <div class="col-md-2"><button class="btn btn-grad w-100" onclick="addManualQuestion()"><i class="bi bi-plus-lg"></i> Add Question</button></div>
+        <div class="col-md-4"><button class="btn btn-outline-soft w-100" onclick="addManualStudentPrompt()"><i class="bi bi-person-plus"></i> Add Student Row</button></div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm" id="questionTable">
+          <thead><tr><th>Question / Group</th><th>CO</th><th>Max Marks</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-people-fill"></i><h5 class="mb-0">Student Marks Table (<span id="studentCountLabel">0</span> students)</h5></div>
+      <div class="table-responsive" style="max-height:520px;overflow:auto;">
+        <table class="table table-sm table-bordered" id="studentMarksTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ TAB: CO-PO MAPPING ============================================================ -->
+  <div class="tab-pane-obe d-none" id="tab-mapping">
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-file-earmark-excel-fill"></i><h5 class="mb-0">Import CO–PO/PSO Mapping (Excel)</h5></div>
+      <p class="small-muted">Upload a sheet with first row = <code>[Course, PO1...PO11, PSO1, PSO2]</code> and following rows = <code>[CO1, values...]</code>. Values 0–3, use <code>-</code> for no mapping. Number of PO/PSO columns is auto-detected — not hardcoded.</p>
+      <div class="drop-zone" onclick="document.getElementById('poFileInput').click()">
+        <i class="bi bi-cloud-arrow-up fs-1" style="color:var(--accent);"></i>
+        <div class="fw-semibold mt-2">Click to upload CO-PO mapping Excel file</div>
+      </div>
+      <input type="file" id="poFileInput" accept=".xlsx,.xls" class="d-none" onchange="handlePoFile(event)">
+      <div id="poImportStatus" class="mt-2"></div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-diagram-3-fill"></i><h5 class="mb-0">CO–PO/PSO Mapping Matrix</h5></div>
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button class="btn btn-outline-soft btn-sm" onclick="addPO()"><i class="bi bi-plus"></i> Add PO</button>
+        <button class="btn btn-outline-soft btn-sm" onclick="addPSO()"><i class="bi bi-plus"></i> Add PSO</button>
+        <button class="btn btn-outline-soft btn-sm" onclick="removeLastPO()"><i class="bi bi-dash"></i> Remove Last PO</button>
+        <button class="btn btn-outline-soft btn-sm" onclick="removeLastPSO()"><i class="bi bi-dash"></i> Remove Last PSO</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm text-center" id="mappingTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ TAB: DASHBOARD ============================================================ -->
+  <div class="tab-pane-obe d-none" id="tab-dashboard">
+    <div class="row g-3 mb-1" id="kpiRow"></div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-table"></i><h5 class="mb-0">CO Attainment Summary</h5></div>
+      <div class="table-responsive">
+        <table class="table table-sm" id="coSummaryTable">
+          <thead><tr><th>CO</th><th>Max Marks</th><th>Target Marks</th><th>Students Attained</th><th>Attainment %</th><th>Attainment Level</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-grid-3x3-gap-fill"></i><h5 class="mb-0">CO-wise PO/PSO Contribution Matrix</h5></div>
+      <div class="table-responsive">
+        <table class="table table-sm text-center" id="contribTable"></table>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-bar-chart-fill"></i><h5 class="mb-0">Final PO/PSO Attainment</h5></div>
+      <div class="table-responsive">
+        <table class="table table-sm text-center" id="finalPoTable"></table>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6"><div class="glass-card"><h6 class="fw-bold mb-2">CO Attainment %</h6><div class="chart-box"><canvas id="chartCoPercent"></canvas></div></div></div>
+      <div class="col-lg-6"><div class="glass-card"><h6 class="fw-bold mb-2">CO Attainment Level</h6><div class="chart-box"><canvas id="chartCoLevel"></canvas></div></div></div>
+      <div class="col-lg-6"><div class="glass-card"><h6 class="fw-bold mb-2">PO/PSO Attainment</h6><div class="chart-box"><canvas id="chartPo"></canvas></div></div></div>
+      <div class="col-lg-6"><div class="glass-card"><h6 class="fw-bold mb-2">PO Attainment Radar</h6><div class="chart-box"><canvas id="chartRadar"></canvas></div></div></div>
+      <div class="col-lg-6"><div class="glass-card"><h6 class="fw-bold mb-2">Student Attainment Overview</h6><div class="chart-box"><canvas id="chartPie"></canvas></div></div></div>
+    </div>
+  </div>
+
+  <!-- ============================================================ TAB: REPORT ============================================================ -->
+  <div class="tab-pane-obe d-none" id="tab-report">
+    <div class="glass-card">
+      <div class="section-title"><i class="bi bi-file-earmark-pdf-fill"></i><h5 class="mb-0">Generate NBA/OBE PDF Report (2 Pages)</h5></div>
+      <p class="small-muted">Generates a compact 2-page Office of the Controller of Examinations report (Times New Roman) &mdash; Page 1: Course Information, CO Attainment Summary, CO-PO/PSO Mapping Matrix, CO-wise PO/PSO Contribution Matrix, Final PO/PSO Attainment &amp; Overall Summary. Page 2 (last page): CO Calculation Details &amp; Formulas, followed by signatures for Course Instructor, Head of the Department and Controller of Examinations.</p>
+      <div id="reportPreviewInfo" class="mb-3"></div>
+      <button class="btn btn-grad btn-lg" onclick="generatePDF()"><i class="bi bi-file-earmark-arrow-down"></i> Generate PDF Report</button>
+      <button class="btn btn-outline-soft btn-lg ms-2" onclick="window.print()"><i class="bi bi-printer"></i> Print Dashboard</button>
+    </div>
+  </div>
+
+  </div>
+</div>
+
+<footer class="app-footer no-print">NBA OBE CO-PO-PSO Attainment Calculator &mdash; Client-side, no data leaves your browser.</footer>
+
+<!-- ============ MODAL: QUESTION MAX MARKS CONFIG ============ -->
+<div class="modal fade" id="maxMarksModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content glass-card" style="border-radius:18px;">
+      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-sliders me-1"></i>Confirm Question - CO Mapping</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <p class="small-muted">Maximum Marks are fetched automatically from the uploaded Excel sheet (highest mark scored per question/choice-group) and are shown here as read-only for your confirmation. Only the mapped CO can be adjusted.</p>
+        <div class="table-responsive">
+          <table class="table table-sm" id="maxMarksConfigTable">
+            <thead><tr><th>Question / Group</th><th>Mapped CO</th><th>Max Marks</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-soft" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-grad" onclick="confirmMaxMarks()"><i class="bi bi-check2-circle"></i> Apply &amp; Load Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================================
+   NBA OBE CO-PO-PSO ATTAINMENT CALCULATOR
+   Vanilla JS - modular sections: STATE, IMPORT (Excel), CALCULATIONS, RENDER, CHARTS, PDF
+   ============================================================================================ */
+
+/* ---------------------------- STATE ---------------------------- */
+const STORAGE_KEY = 'nbaObeState_v1';
+
+function defaultState(){
+  return {
+    course:{code:'',name:'',regulation:'',academicYear:'',semester:'',department:'',programme:'',faculty:'',students:0,targetDefault:80,college:'',logo:''},
+    thresholds:[{level:3,min:80},{level:2,min:70},{level:1,min:60},{level:0,min:0}],
+    cos:[],                 // {id:'CO1', desc:'', target:80}
+    questionGroups:[],      // {id, label, co, maxMarks, columns:[colKeys]}
+    students:[],            // {sno, regNo, marks:{colKey:value}}
+    poList:['PO1','PO2','PO3','PO4','PO5','PO6','PO7','PO8','PO9','PO10','PO11'],
+    psoList:['PSO1','PSO2'],
+    poMapping:{},            // {CO1:{PO1:3,...}}
+    theme:'light',
+    _pendingImport:null      // temp holder while max-marks modal is open
+  };
+}
+
+let STATE = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultState(), parsed);
+    }
+  }catch(e){ console.warn('State load failed', e); }
+  return defaultState();
+}
+function saveState(){
+  try{
+    const toSave = Object.assign({}, STATE); delete toSave._pendingImport;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  }catch(e){ console.warn('State save failed', e); }
+}
+
+/* ---------------------------- UTIL ---------------------------- */
+function uid(prefix){ return prefix + Math.random().toString(36).slice(2,8); }
+function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+function esc(s){ return (s===undefined||s===null) ? '' : String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showLoading(msg){ document.getElementById('loadingMsg').textContent = msg||'Processing...'; document.getElementById('loadingOverlay').classList.add('show'); }
+function hideLoading(){ document.getElementById('loadingOverlay').classList.remove('show'); }
+function showToast(msg, type){
+  type = type || 'primary';
+  const id = uid('t');
+  const html = `<div class="toast align-items-center text-bg-${type} border-0" id="${id}" role="alert"><div class="d-flex"><div class="toast-body">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>`;
+  document.getElementById('toastContainer').insertAdjacentHTML('beforeend', html);
+  const el = document.getElementById(id);
+  const t = new bootstrap.Toast(el, {delay:3500});
+  t.show();
+  el.addEventListener('hidden.bs.toast', ()=>el.remove());
+}
+function switchTab(id){
+  document.querySelectorAll('.tab-pane-obe').forEach(p=>p.classList.add('d-none'));
+  document.getElementById(id).classList.remove('d-none');
+  document.querySelectorAll('#mainTabs .nav-link').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  if(id==='tab-dashboard'){ recomputeAll(); renderDashboard(); }
+  if(id==='tab-report'){ renderReportPreview(); }
+}
+function toggleTheme(){
+  document.body.classList.toggle('dark');
+  STATE.theme = document.body.classList.contains('dark') ? 'dark' : 'light';
+  document.getElementById('themeIcon').className = STATE.theme==='dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  saveState();
+}
+
+/* ---------------------------- COURSE / THRESHOLDS ---------------------------- */
+function renderCourseForm(){
+  const c = STATE.course;
+  document.getElementById('c_code').value = c.code;
+  document.getElementById('c_name').value = c.name;
+  document.getElementById('c_reg').value = c.regulation;
+  document.getElementById('c_sem').value = c.semester;
+  document.getElementById('c_year').value = c.academicYear;
+  document.getElementById('c_dept').value = c.department;
+  document.getElementById('c_prog').value = c.programme;
+  document.getElementById('c_faculty').value = c.faculty;
+  document.getElementById('c_students').value = c.students || (STATE.students.length || '');
+  document.getElementById('c_target').value = c.targetDefault;
+  document.getElementById('c_college').value = c.college;
+  if(c.logo){ document.getElementById('logoPreview').src = c.logo; document.getElementById('logoPreview').style.display='inline-block'; }
+  renderThresholdTable();
+}
+function saveCourseDetails(){
+  const c = STATE.course;
+  c.code = document.getElementById('c_code').value.trim();
+  c.name = document.getElementById('c_name').value.trim();
+  c.regulation = document.getElementById('c_reg').value.trim();
+  c.semester = document.getElementById('c_sem').value.trim();
+  c.academicYear = document.getElementById('c_year').value.trim();
+  c.department = document.getElementById('c_dept').value.trim();
+  c.programme = document.getElementById('c_prog').value.trim();
+  c.faculty = document.getElementById('c_faculty').value.trim();
+  c.students = parseInt(document.getElementById('c_students').value) || STATE.students.length;
+  c.targetDefault = parseFloat(document.getElementById('c_target').value) || 80;
+  c.college = document.getElementById('c_college').value.trim();
+  saveState();
+  showToast('Course details saved.', 'success');
+}
+function handleLogoUpload(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    STATE.course.logo = e.target.result;
+    document.getElementById('logoPreview').src = e.target.result;
+    document.getElementById('logoPreview').style.display='inline-block';
+    saveState();
+  };
+  reader.readAsDataURL(file);
+}
+function applyGlobalTarget(){
+  const t = parseFloat(document.getElementById('c_target').value) || 80;
+  STATE.course.targetDefault = t;
+  STATE.cos.forEach(co=>co.target=t);
+  saveState(); renderCOTable();
+  showToast('Target % applied to all COs.', 'success');
+}
+function renderThresholdTable(){
+  const tbody = document.querySelector('#thresholdTable tbody');
+  tbody.innerHTML = STATE.thresholds.map((th,i)=>`
+    <tr>
+      <td><span class="badge badge-level${th.level}">Level ${th.level}</span></td>
+      <td><input type="number" min="0" max="100" class="form-control form-control-sm" style="max-width:140px" value="${th.min}" onchange="STATE.thresholds[${i}].min=parseFloat(this.value)||0"></td>
+    </tr>`).join('');
+}
+function saveThresholds(){
+  STATE.thresholds.sort((a,b)=>b.min-a.min);
+  saveState(); renderThresholdTable();
+  showToast('Thresholds saved.', 'success');
+}
+
+/* ---------------------------- CO MANAGEMENT ---------------------------- */
+function nextCoId(){
+  let n=1;
+  const ids = STATE.cos.map(c=>c.id);
+  while(ids.includes('CO'+n)) n++;
+  return 'CO'+n;
+}
+function addCO(){
+  if(STATE.cos.length>=10){ showToast('Maximum 10 COs allowed.', 'warning'); return; }
+  const desc = document.getElementById('newCoDesc').value.trim();
+  const target = parseFloat(document.getElementById('newCoTarget').value) || STATE.course.targetDefault || 80;
+  const id = nextCoId();
+  STATE.cos.push({id, desc, target});
+  document.getElementById('newCoDesc').value=''; document.getElementById('newCoTarget').value=80;
+  saveState(); renderCOTable(); refreshCoSelects(); renderMappingTable();
+  showToast(id+' added.', 'success');
+}
+function deleteCO(id){
+  if(!confirm('Delete '+id+'? This also removes its questions and mapping.')) return;
+  STATE.cos = STATE.cos.filter(c=>c.id!==id);
+  STATE.questionGroups = STATE.questionGroups.filter(q=>q.co!==id);
+  delete STATE.poMapping[id];
+  saveState(); renderAll();
+}
+function coMaxMarks(coId){
+
+    let maxMark = 0;
+
+    STATE.students.forEach(student=>{
+
+        let total = 0;
+
+        STATE.questionGroups
+        .filter(q=>q.co===coId)
+        .forEach(group=>{
+
+            let obtained = 0;
+
+            group.columns.forEach(col=>{
+
+                const value = student.marks[col];
+
+                if(typeof value==="number")
+                    obtained = Math.max(obtained,value);
+
+            });
+
+            total += obtained;
+
+        });
+
+        maxMark = Math.max(maxMark,total);
+
+    });
+
+    return round2(maxMark);
+
+}
+function renderCOTable(){
+  const tbody = document.querySelector('#coTable tbody');
+  if(STATE.cos.length===0){ tbody.innerHTML = '<tr><td colspan="5" class="text-center small-muted py-3">No COs yet. Import data or add manually.</td></tr>'; return; }
+  tbody.innerHTML = STATE.cos.map(co=>`
+    <tr>
+      <td><strong>${co.id}</strong></td>
+      <td><input class="form-control form-control-sm" value="${esc(co.desc)}" onchange="updateCoDesc('${co.id}', this.value)"></td>
+      <td><input type="number" class="form-control form-control-sm" style="max-width:90px" value="${co.target}" onchange="updateCoTarget('${co.id}', this.value)"></td>
+      <td>${round2(coMaxMarks(co.id))}</td>
+      <td><button class="btn btn-sm btn-outline-danger" onclick="deleteCO('${co.id}')"><i class="bi bi-trash"></i></button></td>
+    </tr>`).join('');
+}
+function updateCoDesc(id,val){ const co=STATE.cos.find(c=>c.id===id); if(co){co.desc=val; saveState();} }
+function updateCoTarget(id,val){ const co=STATE.cos.find(c=>c.id===id); if(co){co.target=parseFloat(val)||0; saveState();} }
+
+function ensureCoExists(coId){
+  if(!STATE.cos.find(c=>c.id===coId)){
+    STATE.cos.push({id:coId, desc:'', target: STATE.course.targetDefault || 80});
+  }
+}
+
+/* ---------------------------- MANUAL QUESTION / STUDENT ENTRY ---------------------------- */
+function refreshCoSelects(){
+  const sel = document.getElementById('m_qco');
+  sel.innerHTML = STATE.cos.map(c=>`<option value="${c.id}">${c.id}</option>`).join('') || '<option value="">No CO</option>';
+}
+function addManualQuestion(){
+  const label = document.getElementById('m_qlabel').value.trim();
+  const co = document.getElementById('m_qco').value;
+  const max = parseFloat(document.getElementById('m_qmax').value) || 0;
+  if(!label || !co){ showToast('Question label and CO are required.', 'warning'); return; }
+  const colKey = uid('col');
+  STATE.questionGroups.push({id:uid('grp'), label, co, maxMarks:max, columns:[colKey]});
+  STATE.students.forEach(s=>{ if(!(colKey in s.marks)) s.marks[colKey]=null; });
+  document.getElementById('m_qlabel').value='';
+  saveState(); renderQuestionTable(); renderCOTable(); renderStudentMarksTable();
+}
+function deleteQuestionGroup(gid){
+  if(!confirm('Delete this question group?')) return;
+  const grp = STATE.questionGroups.find(q=>q.id===gid);
+  STATE.questionGroups = STATE.questionGroups.filter(q=>q.id!==gid);
+  if(grp){ STATE.students.forEach(s=> grp.columns.forEach(c=>delete s.marks[c])); }
+  saveState(); renderQuestionTable(); renderCOTable(); renderStudentMarksTable();
+}
+function renderQuestionTable(){
+  const tbody = document.querySelector('#questionTable tbody');
+  if(STATE.questionGroups.length===0){ tbody.innerHTML='<tr><td colspan="4" class="text-center small-muted py-3">No questions defined yet.</td></tr>'; return; }
+  tbody.innerHTML = STATE.questionGroups.map(q=>`
+    <tr>
+      <td>${esc(q.label)}</td>
+      <td>${esc(q.co)}</td>
+      <td class="fw-bold">${q.maxMarks} <span class="small-muted" style="font-weight:400;">(from Excel)</span></td>
+      <td><button class="btn btn-sm btn-outline-danger" onclick="deleteQuestionGroup('${q.id}')"><i class="bi bi-trash"></i></button></td>
+    </tr>`).join('');
+}
+function updateQMax(gid, val){ const q=STATE.questionGroups.find(x=>x.id===gid); if(q){ q.maxMarks=parseFloat(val)||0; saveState(); renderCOTable(); } }
+// Note: Maximum Marks are fetched from the uploaded Excel only (column max values) and shown as read-only. They are not editable from the front end.
+
+function addManualStudentPrompt(){
+  const reg = prompt('Enter Register Number / Roll No:');
+  if(!reg) return;
+  const marks={}; STATE.questionGroups.forEach(q=>q.columns.forEach(c=>marks[c]=null));
+  STATE.students.push({sno:STATE.students.length+1, regNo:reg, marks});
+  saveState(); renderStudentMarksTable(); renderCOTable();
+}
+function deleteStudent(idx){
+  if(!confirm('Remove this student row?')) return;
+  STATE.students.splice(idx,1);
+  STATE.students.forEach((s,i)=>s.sno=i+1);
+  saveState(); renderStudentMarksTable();
+}
+function renderStudentMarksTable(){
+  const thead = document.querySelector('#studentMarksTable thead');
+  const tbody = document.querySelector('#studentMarksTable tbody');
+  document.getElementById('studentCountLabel').textContent = STATE.students.length;
+  const cols = [];
+  STATE.questionGroups.forEach(q=>q.columns.forEach(c=>cols.push({key:c,label:q.label,co:q.co})));
+  thead.innerHTML = '<tr><th>S.No</th><th>Register No.</th>'+cols.map(c=>`<th title="${c.co}">${esc(c.label)}<br><span class="small-muted">${c.co}</span></th>`).join('')+'<th></th></tr>';
+  if(STATE.students.length===0){ tbody.innerHTML = `<tr><td colspan="${cols.length+3}" class="text-center small-muted py-3">No student data yet. Import Excel or add rows manually.</td></tr>`; return; }
+  tbody.innerHTML = STATE.students.map((s,idx)=>`
+    <tr>
+      <td>${s.sno}</td>
+      <td>${esc(s.regNo)}</td>
+      ${cols.map(c=>`<td><input type="number" class="form-control form-control-sm" style="min-width:60px" value="${s.marks[c.key]==null?'':s.marks[c.key]}" onchange="updateStudentMark(${idx},'${c.key}',this.value)"></td>`).join('')}
+      <td><button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${idx})"><i class="bi bi-x-lg"></i></button></td>
+    </tr>`).join('');
+}
+function updateStudentMark(idx,colKey,val){
+  STATE.students[idx].marks[colKey] = val===''?null:parseFloat(val);
+  saveState();
+}
+
+/* ---------------------------- EXCEL IMPORT: MARKS SHEET ---------------------------- */
+function handleMarksFile(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  showLoading('Reading Excel file...');
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:null, raw:true});
+      parseMarksSheet(rows);
+    }catch(err){
+      console.error(err);
+      showToast('Failed to parse Excel file: '+err.message, 'danger');
+    }finally{ hideLoading(); ev.target.value=''; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseMarksSheet(rows){
+  // Locate the Q.No row and CLO (CO mapping) row
+  let qnoRowIdx=-1, cloRowIdx=-1;
+  for(let r=0;r<Math.min(rows.length,15);r++){
+    const row = rows[r]||[];
+    if(row.some(v=> String(v).trim()==='Q.No.')) qnoRowIdx = r;
+    if(row.some(v=> String(v).trim()==='CLO')) cloRowIdx = r;
+  }
+  if(qnoRowIdx===-1 || cloRowIdx===-1){
+    showToast('Could not detect header rows ("Q.No." / "CLO"). Please check the file format.', 'danger');
+    return;
+  }
+  const qnoRow = rows[qnoRowIdx], cloRow = rows[cloRowIdx];
+
+  // Detect S.No / Register No columns (typically col 0 and 1)
+  let snoCol=0, regCol=1;
+  const headerRowForLabels = rows[qnoRowIdx];
+  headerRowForLabels.forEach((v,i)=>{ if(String(v).trim()==='S.No') snoCol=i; if(String(v).trim().toLowerCase().includes('register')) regCol=i; });
+
+  // Detect question columns: those with a non-null CO label in cloRow, occurring after regCol, and not part of a 'Total' header
+  const qCols = [];
+  for(let c=regCol+1;c<qnoRow.length;c++){
+    const coVal = cloRow[c];
+    const label = qnoRow[c];
+    if(coVal && String(coVal).trim().match(/^CO\s*\d+$/i) && label!==null && label!==undefined && String(label).trim()!==''){
+      qCols.push({col:c, label:String(label).trim(), co:String(coVal).trim().toUpperCase().replace(/\s+/g,'')});
+    }
+  }
+  if(qCols.length===0){ showToast('No question columns detected under the CLO row.', 'danger'); return; }
+
+  // Group columns into logical questions (choice pairs like 11A/11B share group "11")
+  const groupsMap = {};
+  const groupOrder = [];
+  qCols.forEach(q=>{
+    const m = q.label.match(/^(\d+)\s*([A-Za-z])$/);
+    const gkey = m ? m[1] : q.label;
+    if(!groupsMap[gkey]){ groupsMap[gkey] = {id:uid('grp'), label: m? ('Q'+gkey+' (choice)') : ('Q'+gkey), co:q.co, columns:[]}; groupOrder.push(gkey); }
+    groupsMap[gkey].columns.push(q.col);
+  });
+
+  // Determine data start row: first row after cloRowIdx where snoCol is a number and regCol is non-null
+  let dataStart=-1;
+  for(let r=cloRowIdx+1;r<rows.length;r++){
+    const row = rows[r]||[];
+    if(typeof row[snoCol]==='number' && row[regCol]!==null && row[regCol]!==undefined){ dataStart=r; break; }
+  }
+  if(dataStart===-1){ showToast('Could not locate student data rows.', 'danger'); return; }
+
+  const students = [];
+  for(let r=dataStart;r<rows.length;r++){
+    const row = rows[r]||[];
+    if(row[regCol]===null || row[regCol]===undefined || row[regCol]==='') continue;
+    if(typeof row[snoCol]!=='number') continue;
+    const marksByCol = {};
+    Object.keys(groupsMap).forEach(gkey=>{});
+    students.push({sno:row[snoCol], regNo:String(row[regCol]).trim(), rawRow:row});
+  }
+  if(students.length===0){ showToast('No student rows found.', 'danger'); return; }
+
+  // Build max-marks estimate per group = max value observed across its columns (choice groups: max across both option columns)
+  const groupList = groupOrder.map(gkey=>{
+    const g = groupsMap[gkey];
+    let maxObs = 0;
+    students.forEach(s=>{
+      g.columns.forEach(col=>{
+        const v = s.rawRow[col];
+        if(typeof v==='number' && v>maxObs) maxObs=v;
+      });
+    });
+    return {gkey, id:g.id, label:g.label, co:g.co, columns:g.columns, estimatedMax: maxObs>0?maxObs:1};
+  });
+
+  // Stash pending import, open confirmation modal
+  STATE._pendingImport = {groupList, students};
+  openMaxMarksModal(groupList);
+}
+
+function openMaxMarksModal(groupList){
+  const tbody = document.querySelector('#maxMarksConfigTable tbody');
+  const coOptions = ()=> groupList.reduce((set,g)=>set.add(g.co),new Set());
+  const allCOs = Array.from(new Set(groupList.map(g=>g.co)));
+  tbody.innerHTML = groupList.map((g,i)=>`
+    <tr>
+      <td>${esc(g.label)}</td>
+      <td>
+        <select class="form-select form-select-sm" id="mm_co_${i}">
+          ${allCOs.map(co=>`<option value="${co}" ${co===g.co?'selected':''}>${co}</option>`).join('')}
+        </select>
+      </td>
+      <td class="fw-bold">${g.estimatedMax} <span class="small-muted" style="font-weight:400;">(from Excel)</span></td>
+    </tr>`).join('');
+  const modal = new bootstrap.Modal(document.getElementById('maxMarksModal'));
+  modal.show();
+}
+
+function confirmMaxMarks(){
+  const pending = STATE._pendingImport;
+  if(!pending){ return; }
+  showLoading('Applying configuration & loading data...');
+  setTimeout(()=>{
+    try{
+      const groupList = pending.groupList;
+      groupList.forEach((g,i)=>{
+        g.co = document.getElementById('mm_co_'+i).value;
+        g.maxMarks = g.estimatedMax; // Maximum Marks is fetched from the uploaded Excel only (not editable)
+      });
+
+      // Reset questionGroups & rebuild
+      STATE.questionGroups = groupList.map(g=>({id:g.id, label:g.label, co:g.co, maxMarks:g.maxMarks, columns:g.columns.map(c=>'c'+c)}));
+
+      // Ensure COs exist
+      const cosSeen = Array.from(new Set(groupList.map(g=>g.co)));
+      cosSeen.sort();
+      cosSeen.forEach(co=>ensureCoExists(co));
+
+      // Build students with mapped column keys
+      STATE.students = pending.students.map(s=>{
+        const marks = {};
+        groupList.forEach(g=>{
+          g.columns.forEach(col=>{
+            const v = s.rawRow[col];
+            marks['c'+col] = (typeof v==='number') ? v : null;
+          });
+        });
+        return {sno:s.sno, regNo:s.regNo, marks};
+      });
+
+      STATE.course.students = STATE.students.length;
+      STATE._pendingImport = null;
+      saveState();
+      renderAll();
+      bootstrap.Modal.getInstance(document.getElementById('maxMarksModal')).hide();
+      document.getElementById('marksImportStatus').innerHTML = `<div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Imported ${STATE.students.length} students, ${STATE.questionGroups.length} question groups, ${cosSeen.length} COs.</div>`;
+      showToast('Marks data imported successfully.', 'success');
+    }catch(err){
+      console.error(err);
+      showToast('Error applying configuration: '+err.message, 'danger');
+    }finally{ hideLoading(); }
+  }, 50);
+}
+
+/* ---------------------------- EXCEL IMPORT: PO/PSO MAPPING SHEET ---------------------------- */
+function handlePoFile(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  showLoading('Reading CO-PO mapping file...');
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:null, raw:true});
+      parsePoSheet(rows);
+    }catch(err){
+      console.error(err);
+      showToast('Failed to parse PO mapping file: '+err.message, 'danger');
+    }finally{ hideLoading(); ev.target.value=''; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function parsePoSheet(rows){
+  if(rows.length<2){ showToast('PO mapping sheet appears empty.', 'danger'); return; }
+  const header = rows[0];
+  const poList=[], psoList=[];
+  for(let c=1;c<header.length;c++){
+    const h = header[c]; if(h===null||h===undefined||String(h).trim()==='') continue;
+    const label = String(h).trim().toUpperCase();
+    if(label.startsWith('PSO')) psoList.push(label); else if(label.startsWith('PO')) poList.push(label);
+  }
+  if(poList.length===0 && psoList.length===0){ showToast('No PO/PSO columns detected in header row.', 'danger'); return; }
+
+  const mapping = {};
+  for(let r=1;r<rows.length;r++){
+    const row = rows[r]; if(!row || row[0]===null || row[0]===undefined || String(row[0]).trim()==='') continue;
+    const coId = String(row[0]).trim().toUpperCase().replace(/\s+/g,'');
+    if(!coId.match(/^CO\d+$/)) continue;
+    ensureCoExists(coId);
+    mapping[coId] = {};
+    header.forEach((h,c)=>{
+      if(c===0 || h===null) return;
+      const label = String(h).trim().toUpperCase();
+      if(!poList.includes(label) && !psoList.includes(label)) return;
+      const v = row[c];
+      const num = (v===null || v===undefined || String(v).trim()==='-') ? 0 : parseFloat(v);
+      mapping[coId][label] = isNaN(num) ? 0 : num;
+    });
+  }
+  STATE.poList = poList.length? poList : STATE.poList;
+  STATE.psoList = psoList.length? psoList : STATE.psoList;
+  STATE.poMapping = Object.assign(STATE.poMapping, mapping);
+  saveState();
+  renderCOTable(); renderMappingTable();
+  document.getElementById('poImportStatus').innerHTML = `<div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Imported mapping for ${Object.keys(mapping).length} COs across ${poList.length} POs and ${psoList.length} PSOs.</div>`;
+  showToast('CO-PO/PSO mapping imported.', 'success');
+}
+
+/* ---------------------------- MAPPING MATRIX (manual edit) ---------------------------- */
+function addPO(){ let n=STATE.poList.length+1; while(STATE.poList.includes('PO'+n)) n++; STATE.poList.push('PO'+n); saveState(); renderMappingTable(); }
+function addPSO(){ let n=STATE.psoList.length+1; while(STATE.psoList.includes('PSO'+n)) n++; STATE.psoList.push('PSO'+n); saveState(); renderMappingTable(); }
+function removeLastPO(){ if(STATE.poList.length){ const p=STATE.poList.pop(); Object.values(STATE.poMapping).forEach(m=>delete m[p]); saveState(); renderMappingTable(); } }
+function removeLastPSO(){ if(STATE.psoList.length){ const p=STATE.psoList.pop(); Object.values(STATE.poMapping).forEach(m=>delete m[p]); saveState(); renderMappingTable(); } }
+
+function getMapVal(co, po){
+  const m = STATE.poMapping[co]; if(!m) return 0;
+  const v = m[po]; return (v===undefined||v===null) ? 0 : v;
+}
+function setMapVal(co, po, val){
+  if(!STATE.poMapping[co]) STATE.poMapping[co]={};
+  STATE.poMapping[co][po] = val==='-'? 0 : parseInt(val);
+  saveState();
+}
+function renderMappingTable(){
+  const table = document.getElementById('mappingTable');
+  const cols = [...STATE.poList, ...STATE.psoList];
+  if(STATE.cos.length===0 || cols.length===0){ table.innerHTML='<tr><td class="small-muted py-3">Add COs and PO/PSO columns to build the mapping matrix.</td></tr>'; return; }
+  let html = '<thead><tr><th>CO \\ PO</th>'+cols.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>';
+  STATE.cos.forEach(co=>{
+    html += `<tr><td class="fw-bold">${co.id}</td>`;
+    cols.forEach(po=>{
+      const v = getMapVal(co.id, po);
+      html += `<td><select class="form-select form-select-sm matrix-select" onchange="setMapVal('${co.id}','${po}',this.value)">`
+        + ['-',0,1,2,3].map(opt=>`<option value="${opt}" ${ (opt==='-' && v===0) || (opt===v) ? 'selected':''}>${opt}</option>`).join('')
+        + `</select></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+/* ---------------------------- CALCULATION ENGINE ---------------------------- */
+let COMPUTED = { cos:[], po:{}, kpis:{} };
+
+function studentCoMark(student,coId){
+
+    let total=0;
+
+    STATE.questionGroups
+    .filter(q=>q.co===coId)
+    .forEach(group=>{
+
+        let obtained=0;
+
+        group.columns.forEach(col=>{
+
+            const value=student.marks[col];
+
+            if(typeof value==="number")
+                obtained=Math.max(obtained,value);
+
+        });
+
+        total+=obtained;
+
+    });
+
+    return round2(total);
+
+}
+
+function attainmentLevelFor(pct){
+  const sorted = [...STATE.thresholds].sort((a,b)=>b.min-a.min);
+  for(const th of sorted){ if(pct>=th.min) return th.level; }
+  return 0;
+}
+
+function recomputeAll(){
+  const totalStudents = STATE.students.length;
+  COMPUTED.cos = STATE.cos.map(co=>{
+    const maxMarks = round2(coMaxMarks(co.id));
+    const targetMarks = round2((co.target/100)*maxMarks);
+    let attained = 0;
+    const perStudent = STATE.students.map(s=>{
+      const m = studentCoMark(s, co.id);
+      const ok = m >= targetMarks;
+      if(ok) attained++;
+      return {regNo:s.regNo, marks:m, attained:ok};
+    });
+    const pct = totalStudents>0 ? round2((attained/totalStudents)*100) : 0;
+    const level = attainmentLevelFor(pct);
+    return {id:co.id, desc:co.desc, target:co.target, maxMarks, targetMarks, attainedCount:attained, totalStudents, pct, level, perStudent};
+  });
+
+  const cols = [...STATE.poList, ...STATE.psoList];
+  const contrib = {}; // contrib[coId][po] = value or null
+  COMPUTED.cos.forEach(co=>{
+    contrib[co.id] = {};
+    cols.forEach(po=>{
+      const strength = getMapVal(co.id, po);
+      contrib[co.id][po] = strength>0 ? round2((co.level*strength)/3) : null;
+    });
+  });
+  const finalPo = {};
+  cols.forEach(po=>{
+    const vals = COMPUTED.cos.map(co=>contrib[co.id][po]).filter(v=>v!==null);
+    finalPo[po] = vals.length ? round2(vals.reduce((a,b)=>a+b,0)/vals.length) : null;
+  });
+  COMPUTED.po = {contrib, finalPo, cols};
+
+  // KPIs
+  const pcts = COMPUTED.cos.map(c=>c.pct);
+  const levels = COMPUTED.cos.map(c=>c.level);
+  const poVals = cols.map(p=>finalPo[p]).filter(v=>v!==null);
+  const highestCo = COMPUTED.cos.reduce((a,b)=> (!a||b.pct>a.pct)?b:a, null);
+  const lowestCo = COMPUTED.cos.reduce((a,b)=> (!a||b.pct<a.pct)?b:a, null);
+  const avgCoPct =
+    pcts.length ?
+    round2(pcts.reduce((a,b)=>a+b,0)/pcts.length)
+    : 0;
+
+const avgCoLevel =
+    attainmentLevelFor(avgCoPct);
+  let highestPoKey=null, lowestPoKey=null;
+  cols.forEach(p=>{ if(finalPo[p]!==null){ if(highestPoKey===null || finalPo[p]>finalPo[highestPoKey]) highestPoKey=p; if(lowestPoKey===null || finalPo[p]<finalPo[lowestPoKey]) lowestPoKey=p; } });
+
+  COMPUTED.kpis = {
+
+    totalStudents,
+    numCos: COMPUTED.cos.length,
+
+    highestCo: highestCo ?
+        highestCo.id + " (" + highestCo.pct + "%)" : "-",
+
+    lowestCo: lowestCo ?
+        lowestCo.id + " (" + lowestCo.pct + "%)" : "-",
+
+    avgCoPct,
+
+    avgCoLevel,
+
+    highestPo: highestPoKey ?
+        highestPoKey + " (" + finalPo[highestPoKey] + ")" : "-",
+
+    lowestPo: lowestPoKey ?
+        lowestPoKey + " (" + finalPo[lowestPoKey] + ")" : "-",
+
+    overallAttainment: poVals.length? round2(poVals.reduce((a,b)=>a+b,0)/poVals.length):0
+};
+ /* COMPUTED.kpis = {
+    totalStudents, numCos: COMPUTED.cos.length,
+    highestCo: highestCo? highestCo.id+' ('+highestCo.pct+'%)':'-',
+    lowestCo: lowestCo? lowestCo.id+' ('+lowestCo.pct+'%)':'-',
+    avgCoPct: pcts.length? round2(pcts.reduce((a,b)=>a+b,0)/pcts.length):0,
+    avgCoLevel: levels.length? round2(levels.reduce((a,b)=>a+b,0)/levels.length):0,
+    highestPo: highestPoKey? highestPoKey+' ('+finalPo[highestPoKey]+')':'-',
+    lowestPo: lowestPoKey? lowestPoKey+' ('+finalPo[lowestPoKey]+')':'-',
+    overallAttainment: poVals.length? round2(poVals.reduce((a,b)=>a+b,0)/poVals.length):0
+  }; */
+}
+
+/* ---------------------------- RENDER: DASHBOARD ---------------------------- */
+function renderDashboard(){
+  renderKpis();
+  renderCoSummaryTable();
+  renderContribTable();
+  renderFinalPoTable();
+  renderCharts();
+}
+function renderKpis(){
+  const k = COMPUTED.kpis;
+  const cards = [
+    {label:'Total Students', val:k.totalStudents, icon:'bi-people-fill', bg:'bg-g1'},
+    {label:'Number of COs', val:k.numCos, icon:'bi-list-ol', bg:'bg-g2'},
+    {label:'Highest CO', val:k.highestCo, icon:'bi-arrow-up-circle-fill', bg:'bg-g3'},
+    {label:'Lowest CO', val:k.lowestCo, icon:'bi-arrow-down-circle-fill', bg:'bg-g5'},
+    //{label:'Average CO Attainment', val:k.avgCoPct+'%', icon:'bi-bar-chart-line-fill', bg:'bg-g4'},
+    {
+label:'Average CO Attainment',
+
+val:
+`${k.avgCoPct}%
+Level ${k.avgCoLevel}`,
+
+icon:'bi-bar-chart-line-fill',
+
+bg:'bg-g4'
+},
+    {label:'Highest PO', val:k.highestPo, icon:'bi-trophy-fill', bg:'bg-g3'},
+    {label:'Lowest PO', val:k.lowestPo, icon:'bi-exclamation-triangle-fill', bg:'bg-g5'},
+    {label:'Overall Course Attainment (AVG POs)', val:k.overallAttainment, icon:'bi-award-fill', bg:'bg-g6'},
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c=>`
+    <div class="col-6 col-md-3">
+      <div class="kpi-card ${c.bg}">
+        <i class="bi ${c.icon}"></i>
+        <div class="kpi-val">${c.val}</div>
+        <div class="kpi-label">${c.label}</div>
+      </div>
+    </div>`).join('');
+}
+function renderCoSummaryTable(){
+  const tbody = document.querySelector('#coSummaryTable tbody');
+  if(COMPUTED.cos.length===0){ tbody.innerHTML='<tr><td colspan="6" class="text-center small-muted py-3">No data yet.</td></tr>'; return; }
+  tbody.innerHTML = COMPUTED.cos.map(c=>`
+    <tr>
+      <td class="fw-bold">${c.id}</td>
+      <td>${c.maxMarks}</td>
+      <td>${c.targetMarks}</td>
+      <td>${c.attainedCount} / ${c.totalStudents}</td>
+      <td>${c.pct}%</td>
+      <td><span class="badge badge-level${c.level}">Level ${c.level}</span></td>
+    </tr>`).join('');
+}
+function renderContribTable(){
+  const table = document.getElementById('contribTable');
+  const cols = COMPUTED.po.cols || [];
+  if(COMPUTED.cos.length===0 || cols.length===0){ table.innerHTML='<tr><td class="small-muted py-3">No data yet.</td></tr>'; return; }
+  let html = '<thead><tr><th>CO</th>'+cols.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>';
+  COMPUTED.cos.forEach(co=>{
+    html += `<tr><td class="fw-bold">${co.id}</td>`+cols.map(p=>{
+      const v = COMPUTED.po.contrib[co.id][p];
+      return `<td>${v===null?'-':v}</td>`;
+    }).join('')+'</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+function renderFinalPoTable(){
+  const table = document.getElementById('finalPoTable');
+  const cols = COMPUTED.po.cols || [];
+  if(cols.length===0){ table.innerHTML='<tr><td class="small-muted py-3">No data yet.</td></tr>'; return; }
+  table.innerHTML = '<thead><tr>'+cols.map(p=>`<th>${p}</th>`).join('')+'</tr></thead>'
+    + '<tbody><tr>'+cols.map(p=>{ const v=COMPUTED.po.finalPo[p]; return `<td class="fw-bold">${v===null?'-':v}</td>`; }).join('')+'</tr></tbody>';
+}
+
+/* ---------------------------- CHARTS ---------------------------- */
+let CHARTS = {};
+function destroyCharts(){ Object.values(CHARTS).forEach(c=>c && c.destroy()); CHARTS={}; }
+function chartTextColor(){ return getComputedStyle(document.body).getPropertyValue('--text-main').trim() || '#333'; }
+function renderCharts(){
+  destroyCharts();
+  const labels = COMPUTED.cos.map(c=>c.id);
+  const pctData = COMPUTED.cos.map(c=>c.pct);
+  const levelData = COMPUTED.cos.map(c=>c.level);
+  const poLabels = COMPUTED.po.cols||[];
+  const poData = poLabels.map(p=>COMPUTED.po.finalPo[p]===null?0:COMPUTED.po.finalPo[p]);
+  const tcolor = chartTextColor();
+  Chart.defaults.color = tcolor;
+  Chart.defaults.borderColor = 'rgba(150,150,150,.2)';
+
+  CHARTS.coPercent = new Chart(document.getElementById('chartCoPercent'), {
+    type:'bar', data:{labels, datasets:[{label:'Attainment %', data:pctData, backgroundColor:'#6366f1', borderRadius:6}]},
+    options:{responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true, max:100}}}
+  });
+  CHARTS.coLevel = new Chart(document.getElementById('chartCoLevel'), {
+    type:'bar', data:{labels, datasets:[{label:'Attainment Level', data:levelData, backgroundColor:'#06b6d4', borderRadius:6}]},
+    options:{responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true, max:3, ticks:{stepSize:1}}}}
+  });
+  CHARTS.po = new Chart(document.getElementById('chartPo'), {
+    type:'bar', data:{labels:poLabels, datasets:[{label:'PO/PSO Attainment', data:poData, backgroundColor:'#f59e0b', borderRadius:6}]},
+    options:{responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true, max:3}}}
+  });
+  CHARTS.radar = new Chart(document.getElementById('chartRadar'), {
+    type:'radar', data:{labels:poLabels, datasets:[{label:'PO Profile', data:poData, backgroundColor:'rgba(139,92,246,.25)', borderColor:'#8b5cf6', pointBackgroundColor:'#8b5cf6'}]},
+    options:{responsive:true, maintainAspectRatio:false, scales:{r:{beginAtZero:true, max:3}}}
+  });
+  // Pie: aggregate attained vs not-attained instances across all COs
+  let attainedCount=0, notAttainedCount=0;
+  COMPUTED.cos.forEach(c=>{ attainedCount += c.attainedCount; notAttainedCount += (c.totalStudents - c.attainedCount); });
+  CHARTS.pie = new Chart(document.getElementById('chartPie'), {
+    type:'pie', data:{labels:['Attained','Not Attained'], datasets:[{data:[attainedCount, notAttainedCount], backgroundColor:['#10b981','#ef4444']}]},
+    options:{responsive:true, maintainAspectRatio:false}
+  });
+}
+
+/* ---------------------------- MASTER RENDER ---------------------------- */
+function renderAll(){
+  renderCourseForm();
+  renderCOTable();
+  refreshCoSelects();
+  renderQuestionTable();
+  renderStudentMarksTable();
+  renderMappingTable();
+  recomputeAll();
+  renderDashboard();
+}
+
+/* ---------------------------- REPORT PREVIEW ---------------------------- */
+function renderReportPreview(){
+  recomputeAll();
+  const c = STATE.course;
+  document.getElementById('reportPreviewInfo').innerHTML = `
+    <div class="row g-2">
+      <div class="col-md-4"><strong>Course:</strong> ${esc(c.code)} - ${esc(c.name)}</div>
+      <div class="col-md-4"><strong>Faculty:</strong> ${esc(c.faculty)}</div>
+      <div class="col-md-4"><strong>Students:</strong> ${STATE.students.length}</div>
+      <div class="col-md-4"><strong>COs defined:</strong> ${STATE.cos.length}</div>
+      <div class="col-md-4"><strong>PO/PSO mapped:</strong> ${STATE.poList.length}/${STATE.psoList.length}</div>
+      <div class="col-md-4"><strong>Overall Attainment:</strong> ${COMPUTED.kpis.overallAttainment}</div>
+    </div>`;
+}
+
+/* ---------------------------- PDF GENERATION (2-PAGE COMPRESSED NBA/OBE REPORT) ---------------------------- */
+function drawReportHeader(doc, pageW, marginX){
+  // Logo (top) - no college name text needed
+  if(STATE.course.logo){
+  try{
+    const logoWidth = 200;
+    const logoHeight = 54;
+
+    doc.addImage(
+      STATE.course.logo,
+      'PNG',
+      (pageW - logoWidth) / 2,
+      10,
+      logoWidth,
+      logoHeight
+    );
+  }catch(e){}
+}
+  doc.setTextColor(20,20,20);
+  doc.setFont('times','bold'); doc.setFontSize(13);
+  doc.text('THE OFFICE OF THE CONTROLLER OF EXAMINATIONS', pageW/2, 82, {align:'center'});
+  doc.setFont('times','bold'); doc.setFontSize(10.5);
+  doc.text('NBA / OBE COURSE ATTAINMENT REPORT', pageW/2, 97, {align:'center'});
+  doc.setDrawColor(20,20,20); doc.setLineWidth(0.9);
+  doc.line(marginX, 105, pageW-marginX, 105);
+  return 118;
+}
+function drawSectionTitle(doc, title, x, y){
+  doc.setFont('times','bold'); doc.setFontSize(9.5); doc.setTextColor(15,15,15);
+  doc.text(title, x, y);
+  return y+9;
+}
+function generatePDF(){
+  if(STATE.cos.length===0 || STATE.students.length===0){
+    showToast('Please add course outcomes and student data before generating the report.', 'warning');
+    return;
+  }
+  showLoading('Generating PDF report...');
+  setTimeout(()=>{
+    try{
+      recomputeAll();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({unit:'pt', format:'a4'});
+      doc.setFont('times','normal');
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const marginX = 34;
+      const c = STATE.course;
+      const k = COMPUTED.kpis;
+      const cols = COMPUTED.po.cols;
+      const commonTable = {
+        margin:{left:marginX,right:marginX},
+        theme:'grid',
+        styles:{font:'times', fontSize:7.5, cellPadding:2.2, textColor:[20,20,20], lineColor:[120,120,120], lineWidth:0.4},
+        headStyles:{fillColor:[235,235,235], textColor:[10,10,10], font:'times', fontStyle:'bold', halign:'center'},
+      };
+
+      /* =============================== PAGE 1 =============================== */
+      let y = drawReportHeader(doc, pageW, marginX);
+
+      // 1. Course Information
+      y = drawSectionTitle(doc, '1. Course Information', marginX, y);
+      doc.autoTable(Object.assign({}, commonTable, {
+        startY:y,
+        styles:Object.assign({}, commonTable.styles, {fontSize:8}),
+        columnStyles:{0:{fontStyle:'bold', cellWidth:82},1:{cellWidth:180},2:{fontStyle:'bold', cellWidth:82},3:{cellWidth:'auto'}},
+        body:[
+          ['Course Code', c.code||'-', 'Course Name', c.name||'-'],
+          ['Regulation', c.regulation||'-', 'Academic Year', c.academicYear||'-'],
+          ['Semester', c.semester||'-', 'Programme', c.programme||'-'],
+          ['Department', c.department||'-', 'Faculty', c.faculty||'-'],
+          ['No. of Students', String(STATE.students.length), 'Report Date & Time', new Date().toLocaleString()],
+          ['Target Percentage', (c.targetDefault || 80) + '%', '', '']
+        ],
+      }));
+      y = doc.lastAutoTable.finalY + 8;
+
+      // 2. CO Attainment Summary
+      y = drawSectionTitle(doc, '2. CO Attainment Summary', marginX, y);
+      doc.autoTable(Object.assign({}, commonTable, {
+        startY:y,
+        styles:Object.assign({}, commonTable.styles, {fontSize:6.3, cellPadding:1.6, halign:'center'}),
+        headStyles:Object.assign({}, commonTable.headStyles, {fontSize:6.3}),
+        head:[['CO','Max Marks','Target Marks','Attained/Total','Attainment %','Level']],
+        body: COMPUTED.cos.map(x=>[x.id, x.maxMarks, x.targetMarks, `${x.attainedCount}/${x.totalStudents}`, x.pct+'%', 'Level '+x.level]),
+      }));
+      y = doc.lastAutoTable.finalY + 8;
+
+      // 3. CO-PO/PSO Mapping Matrix
+      y = drawSectionTitle(doc, '3. CO-PO/PSO Mapping Matrix', marginX, y);
+      doc.autoTable(Object.assign({}, commonTable, {
+        startY:y,
+        styles:Object.assign({}, commonTable.styles, {fontSize:6.3, cellPadding:1.6, halign:'center'}),
+        headStyles:Object.assign({}, commonTable.headStyles, {fontSize:6.3}),
+        head:[['CO', ...cols]],
+        body: STATE.cos.map(co=>[co.id, ...cols.map(p=>{const v=getMapVal(co.id,p); return v>0?v:'-';})]),
+      }));
+      y = doc.lastAutoTable.finalY + 8;
+
+      // 4. CO-wise PO/PSO Contribution Matrix
+      y = drawSectionTitle(doc, '4. CO-wise PO/PSO Contribution Matrix', marginX, y);
+      doc.autoTable(Object.assign({}, commonTable, {
+        startY:y,
+        styles:Object.assign({}, commonTable.styles, {fontSize:6.3, cellPadding:1.6, halign:'center'}),
+        headStyles:Object.assign({}, commonTable.headStyles, {fontSize:6.3}),
+        head:[['CO', ...cols]],
+        body: COMPUTED.cos.map(co=>[co.id, ...cols.map(p=>{const v=COMPUTED.po.contrib[co.id][p]; return v===null?'-':v;})]),
+      }));
+      y = doc.lastAutoTable.finalY + 8;
+
+      // 5. Final PO/PSO Attainment
+      y = drawSectionTitle(doc, '5. Final PO/PSO Attainment', marginX, y);
+      doc.autoTable(Object.assign({}, commonTable, {
+        startY:y,
+        styles:Object.assign({}, commonTable.styles, {fontSize:7, halign:'center'}),
+        headStyles:Object.assign({}, commonTable.headStyles, {fontSize:7}),
+        head:[cols],
+        body:[cols.map(p=>{const v=COMPUTED.po.finalPo[p]; return v===null?'-':v;})],
+      }));
+      y = doc.lastAutoTable.finalY + 8;
+
+      // 6. Overall Summary
+      y = drawSectionTitle(doc, '6. Overall Summary', marginX, y);
+      doc.autoTable(Object.assign({}, commonTable, {
+        startY:y,
+        styles:Object.assign({}, commonTable.styles, {fontSize:8}),
+        columnStyles:{0:{fontStyle:'bold', cellWidth:150},1:{cellWidth:'auto'}},
+        body:[
+  ['Total Students / Number of COs',
+    `${k.totalStudents}  /  ${k.numCos}`],
+
+  ['Highest CO / Lowest CO',
+    `${k.highestCo}   /   ${k.lowestCo}`],
+
+  ['Average CO Attainment',
+`${k.avgCoPct}%
+CO Attainment Level : Level ${k.avgCoLevel}`],
+
+  ['Highest PO / Lowest PO',
+    `${k.highestPo}   /   ${k.lowestPo}`],
+
+  ['Overall Course Attainment',
+    String(k.overallAttainment)],
+],
+      }));
+
+      /* =============================== PAGE 2 (LAST PAGE) =============================== */
+      doc.addPage();
+      let fy = drawReportHeader(doc, pageW, marginX);
+      fy = drawSectionTitle(doc, '7. CO Calculation Details & Formulas', marginX, fy+2);
+      fy += 6;
+      doc.setFont('times','normal'); doc.setFontSize(8.7); doc.setTextColor(20,20,20);
+      const sampleCo = COMPUTED.cos[0];
+      const formulaLines = [
+        'Target Marks = (Target % x Maximum CO Marks) / 100',
+        sampleCo? `  Example (${sampleCo.id}): Target Marks = (${sampleCo.target} x ${sampleCo.maxMarks}) / 100 = ${sampleCo.targetMarks}` : '',
+        '',
+        'Student CO Marks = Sum of marks scored in all questions mapped to that CO',
+        'A student "attains" a CO if Student CO Marks >= Target Marks',
+        '',
+        'CO Attainment % = (Number of Students Attained / Total Students) x 100',
+        sampleCo? `  Example (${sampleCo.id}): Attainment % = (${sampleCo.attainedCount} / ${sampleCo.totalStudents}) x 100 = ${sampleCo.pct}%` : '',
+        '',
+        'CO Attainment Level = determined using the following thresholds:',
+        ...STATE.thresholds.map(t=>`  Level ${t.level}: Attainment % >= ${t.min}`),
+        sampleCo? `  Example (${sampleCo.id}): ${sampleCo.pct}% => Level ${sampleCo.level}` : '',
+        '',
+        'CO-wise PO/PSO Contribution = (CO Attainment Level x CO-PO Mapping Strength) / 3',
+        'Final PO/PSO Attainment = Average of contributions from all COs mapped to that PO/PSO',
+        '',
+        'Note: Maximum Marks for each question/CO are fetched directly from the uploaded',
+        'Excel marks sheet and are not editable from the application front end.',
+      ];
+      formulaLines.forEach(line=>{
+        const wrapped = doc.splitTextToSize(line, pageW-2*marginX);
+        doc.text(wrapped, marginX, fy); fy += 12.5*wrapped.length;
+      });
+
+      // ---------- SIGNATURES (bottom of last page) ----------
+      const sigY = pageH - 70;
+      doc.setDrawColor(20,20,20); doc.setLineWidth(0.7);
+      doc.setFont('times','normal'); doc.setFontSize(9);
+      const sigLabels = ['Course Instructor','Head of the Department','Controller of Examinations'];
+      const colW = (pageW-2*marginX)/3;
+      sigLabels.forEach((lab,i)=>{
+        const x = marginX + i*colW;
+        doc.line(x+12, sigY, x+colW-12, sigY);
+        doc.text(lab, x+colW/2, sigY+13, {align:'center'});
+      });
+
+      // ---------- FOOTER (page numbers, all pages) ----------
+      const pageCount = doc.internal.getNumberOfPages();
+      for(let i=1;i<=pageCount;i++){
+        doc.setPage(i);
+        doc.setFont('times','italic'); doc.setFontSize(7.5); doc.setTextColor(100,100,100);
+        doc.text(`Page ${i} of ${pageCount}`, pageW-marginX, pageH-18, {align:'right'});
+        doc.text('Office of the Controller of Examinations - NBA/OBE Attainment Report', marginX, pageH-18);
+      }
+
+      const fname = (STATE.course.code||'NBA_OBE') + '_Attainment_Report.pdf';
+      doc.save(fname);
+      showToast('PDF report generated successfully.', 'success');
+    }catch(err){
+      console.error(err);
+      showToast('PDF generation failed: '+err.message, 'danger');
+    }finally{ hideLoading(); }
+  }, 80);
+}
+function esc2(s){ return s||''; }
+function generateInterpretation(){
+  const k = COMPUTED.kpis;
+  const lines = [];
+  lines.push(`The course recorded an average CO attainment of ${k.avgCoPct}% across ${k.numCos} course outcomes, corresponding to an average attainment level of ${k.avgCoLevel}.`);
+  lines.push(`${k.highestCo} shows the strongest performance while ${k.lowestCo} indicates the area needing the most attention.`);
+  lines.push(`The overall course attainment (average of Final PO/PSO values) is ${k.overallAttainment}, with ${k.highestPo} as the highest attained outcome and ${k.lowestPo} as the lowest.`);
+  return lines;
+}
+function generateRecommendations(){
+  const lows = COMPUTED.cos.filter(c=>c.level<=1).map(c=>c.id);
+  const lines = [];
+  if(lows.length){
+    lines.push(`Course Outcomes ${lows.join(', ')} attained Level 1 or below. Consider additional tutorials, assignments, or remedial sessions targeting these outcomes.`);
+  }else{
+    lines.push('All Course Outcomes attained satisfactory levels. Continue current pedagogy and periodically review question difficulty distribution.');
+  }
+  lines.push('Review question papers to ensure balanced Bloom\'s taxonomy (K-Level) coverage per CO.');
+  lines.push('Re-evaluate CO-PO mapping strengths periodically based on curriculum revisions.');
+  return lines;
+}
+
+/* ---------------------------- BACKUP / RESTORE ---------------------------- */
+function exportStateJSON(){
+  const blob = new Blob([JSON.stringify(STATE,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (STATE.course.code||'nba_obe')+'_backup.json';
+  a.click();
+}
+function importStateJSON(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const parsed = JSON.parse(e.target.result);
+      STATE = Object.assign(defaultState(), parsed);
+      saveState(); renderAll();
+      showToast('Backup restored successfully.', 'success');
+    }catch(err){ showToast('Invalid backup file.', 'danger'); }
+  };
+  reader.readAsText(file);
+  ev.target.value='';
+}
+function confirmReset(){
+  if(!confirm('This will clear ALL data (course details, COs, marks, mapping). Continue?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  STATE = defaultState();
+  document.body.classList.remove('dark');
+  renderAll();
+  showToast('Application reset.', 'info');
+}
+
+/* ---------------------------- INIT ---------------------------- */
+window.addEventListener('DOMContentLoaded', ()=>{
+  if(STATE.theme==='dark'){ document.body.classList.add('dark'); document.getElementById('themeIcon').className='bi bi-sun-fill'; }
+  renderAll();
+});
+</script>
+</body>
+</html>
